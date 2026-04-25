@@ -1,0 +1,1308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Yousef Kelany — PHP/Laravel Developer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --indigo: #4f46e5;
+  --pink: #ec4899;
+  --cyan: #06b6d4;
+  --amber: #f59e0b;
+  --bg: #080812;
+  --bg2: #0d0d1f;
+  --bg3: #12122a;
+  --glass: rgba(255,255,255,0.04);
+  --border: rgba(255,255,255,0.08);
+  --text: #e2e8f0;
+  --muted: #64748b;
+  --font-head: 'Syne', sans-serif;
+  --font-body: 'DM Sans', sans-serif;
+}
+
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  overflow-x: hidden;
+  cursor: none;
+}
+
+/* SCROLLBAR */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--bg2); }
+::-webkit-scrollbar-thumb { background: linear-gradient(var(--indigo), var(--pink)); border-radius: 3px; }
+
+/* NOISE OVERLAY */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 9999;
+  opacity: 0.35;
+}
+
+/* CURSOR */
+#cursor-dot {
+  width: 8px; height: 8px;
+  background: var(--cyan);
+  border-radius: 50%;
+  position: fixed;
+  pointer-events: none;
+  z-index: 10000;
+  transform: translate(-50%,-50%);
+  box-shadow: 0 0 12px var(--cyan), 0 0 24px var(--cyan);
+  transition: transform 0.1s;
+}
+#cursor-ring {
+  width: 36px; height: 36px;
+  border: 1.5px solid var(--pink);
+  border-radius: 50%;
+  position: fixed;
+  pointer-events: none;
+  z-index: 10000;
+  transform: translate(-50%,-50%);
+  transition: all 0.12s ease-out;
+  box-shadow: 0 0 10px var(--pink);
+}
+
+/* CANVAS */
+#particle-canvas {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* LOADER */
+#loader {
+  position: fixed;
+  inset: 0;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 99999;
+  transition: opacity 0.6s ease, visibility 0.6s ease;
+}
+#loader.hidden { opacity: 0; visibility: hidden; }
+.loader-initials {
+  font-family: var(--font-head);
+  font-size: clamp(4rem, 10vw, 8rem);
+  font-weight: 800;
+  background: linear-gradient(135deg, var(--indigo), var(--pink), var(--cyan), var(--amber));
+  background-size: 300%;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: shimmer 2s linear infinite;
+  margin-bottom: 2rem;
+}
+.loader-bar-wrap {
+  width: 200px; height: 3px;
+  background: var(--border);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.loader-bar {
+  height: 100%;
+  background: linear-gradient(90deg, var(--indigo), var(--pink), var(--cyan), var(--amber));
+  background-size: 300%;
+  border-radius: 2px;
+  animation: loadBar 2s ease forwards, shimmer 1s linear infinite;
+}
+@keyframes loadBar { from { width: 0; } to { width: 100%; } }
+
+/* NAV */
+nav {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 1000;
+  padding: 1rem 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  background: rgba(8,8,18,0.7);
+  border-bottom: 1px solid var(--border);
+  transform: translateY(-100%);
+  animation: slideDown 0.6s 2.2s ease forwards;
+}
+@keyframes slideDown { to { transform: translateY(0); } }
+.nav-logo {
+  font-family: var(--font-head);
+  font-weight: 800;
+  font-size: 1.2rem;
+  background: linear-gradient(135deg, var(--cyan), var(--indigo));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.nav-links { display: flex; gap: 2rem; list-style: none; }
+.nav-links a {
+  text-decoration: none;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  position: relative;
+  transition: color 0.3s;
+}
+.nav-links a::after {
+  content: '';
+  position: absolute;
+  bottom: -4px; left: 0;
+  width: 0; height: 1.5px;
+  background: linear-gradient(90deg, var(--cyan), var(--pink));
+  transition: width 0.3s;
+}
+.nav-links a:hover { color: var(--text); }
+.nav-links a:hover::after { width: 100%; }
+.nav-hamburger { display: none; flex-direction: column; gap: 5px; cursor: pointer; }
+.nav-hamburger span { width: 24px; height: 2px; background: var(--text); border-radius: 2px; transition: 0.3s; }
+
+/* SECTIONS WRAPPER */
+main { position: relative; z-index: 1; }
+section { padding: 6rem 2rem; max-width: 1200px; margin: 0 auto; }
+
+/* SECTION LABEL */
+.section-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--cyan);
+  font-weight: 600;
+  margin-bottom: 1rem;
+}
+.section-label::before {
+  content: '';
+  width: 24px; height: 1px;
+  background: var(--cyan);
+}
+.section-title {
+  font-family: var(--font-head);
+  font-size: clamp(2rem, 5vw, 3.5rem);
+  font-weight: 800;
+  line-height: 1.1;
+  margin-bottom: 3rem;
+}
+
+/* ====== HERO ====== */
+#hero {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  padding-top: 5rem;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding-left: 2rem;
+  padding-right: 2rem;
+}
+.hero-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4rem;
+  align-items: center;
+  width: 100%;
+}
+.hero-left { animation: fadeUp 0.8s 2.4s ease both; }
+.availability-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 1rem;
+  border: 1px solid rgba(6,182,212,0.3);
+  border-radius: 100px;
+  font-size: 0.75rem;
+  color: var(--cyan);
+  background: rgba(6,182,212,0.08);
+  margin-bottom: 1.5rem;
+  font-weight: 500;
+}
+.availability-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--cyan);
+  animation: pulse-dot 2s infinite;
+}
+@keyframes pulse-dot {
+  0%,100% { box-shadow: 0 0 0 0 rgba(6,182,212,0.4); }
+  50% { box-shadow: 0 0 0 6px rgba(6,182,212,0); }
+}
+.hero-name {
+  font-family: var(--font-head);
+  font-size: clamp(2.5rem, 6vw, 5rem);
+  font-weight: 800;
+  line-height: 1.05;
+  margin-bottom: 1rem;
+  background: linear-gradient(135deg, #fff 20%, var(--indigo) 40%, var(--pink) 60%, var(--cyan) 80%, #fff 100%);
+  background-size: 300%;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: shimmer 4s linear infinite;
+}
+@keyframes shimmer {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 300% 50%; }
+}
+.hero-title {
+  font-size: clamp(1rem, 2.5vw, 1.4rem);
+  color: var(--muted);
+  margin-bottom: 2rem;
+  font-weight: 400;
+}
+.hero-title span { color: var(--pink); font-weight: 600; }
+.hero-btns { display: flex; gap: 1rem; flex-wrap: wrap; }
+.btn {
+  padding: 0.8rem 2rem;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  transition: all 0.3s;
+  border: none;
+  font-family: var(--font-body);
+}
+.btn-primary {
+  background: linear-gradient(135deg, var(--indigo), var(--pink));
+  color: #fff;
+  box-shadow: 0 4px 20px rgba(79,70,229,0.4);
+}
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(79,70,229,0.5); }
+.btn-outline {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+.btn-outline:hover { border-color: var(--cyan); color: var(--cyan); transform: translateY(-2px); }
+
+/* HERO CARD */
+.hero-right { display: flex; justify-content: center; animation: fadeUp 0.8s 2.6s ease both; }
+.hero-card-wrap {
+  position: relative;
+  width: 300px; height: 380px;
+}
+.hero-card {
+  position: absolute;
+  inset: 20px;
+  background: var(--glass);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  backdrop-filter: blur(20px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 2rem;
+  animation: float3d 6s ease-in-out infinite;
+  box-shadow: 0 0 60px rgba(79,70,229,0.15), 0 0 120px rgba(236,72,153,0.08);
+}
+@keyframes float3d {
+  0%,100% { transform: perspective(600px) rotateY(-5deg) rotateX(3deg) translateY(0); }
+  33% { transform: perspective(600px) rotateY(5deg) rotateX(-3deg) translateY(-10px); }
+  66% { transform: perspective(600px) rotateY(-3deg) rotateX(5deg) translateY(-5px); }
+}
+.card-avatar {
+  width: 80px; height: 80px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, var(--indigo), var(--pink));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-head);
+  font-size: 1.8rem;
+  font-weight: 800;
+  color: #fff;
+  box-shadow: 0 8px 30px rgba(79,70,229,0.4);
+}
+.card-name { font-family: var(--font-head); font-weight: 700; font-size: 1rem; text-align: center; }
+.card-role { font-size: 0.8rem; color: var(--cyan); font-weight: 500; text-align: center; }
+.card-stats {
+  display: grid;
+  grid-template-columns: repeat(3,1fr);
+  gap: 0.75rem;
+  width: 100%;
+}
+.stat {
+  text-align: center;
+  padding: 0.6rem;
+  background: rgba(255,255,255,0.03);
+  border-radius: 10px;
+  border: 1px solid var(--border);
+}
+.stat-num {
+  font-family: var(--font-head);
+  font-size: 1.1rem;
+  font-weight: 800;
+  background: linear-gradient(135deg, var(--cyan), var(--indigo));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.stat-label { font-size: 0.65rem; color: var(--muted); margin-top: 2px; }
+
+/* SPINNING RING */
+.spin-ring {
+  position: absolute;
+  inset: 0;
+  border: 2px dashed rgba(79,70,229,0.25);
+  border-radius: 30px;
+  animation: spinRing 12s linear infinite;
+}
+.spin-ring-2 {
+  position: absolute;
+  inset: 6px;
+  border: 1px dashed rgba(236,72,153,0.2);
+  border-radius: 26px;
+  animation: spinRing 8s linear infinite reverse;
+}
+@keyframes spinRing { to { transform: rotate(360deg); } }
+.glow-orb {
+  position: absolute;
+  width: 200px; height: 200px;
+  background: radial-gradient(circle, rgba(79,70,229,0.3), transparent 70%);
+  border-radius: 50%;
+  top: 50%; left: 50%;
+  transform: translate(-50%,-50%);
+  filter: blur(30px);
+  animation: pulseOrb 4s ease-in-out infinite;
+  z-index: -1;
+}
+@keyframes pulseOrb {
+  0%,100% { transform: translate(-50%,-50%) scale(1); opacity: 0.5; }
+  50% { transform: translate(-50%,-50%) scale(1.3); opacity: 0.8; }
+}
+
+/* ====== MARQUEE ====== */
+.marquee-section {
+  padding: 2rem 0;
+  overflow: hidden;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  background: var(--bg2);
+  position: relative;
+  z-index: 1;
+}
+.marquee-track {
+  display: flex;
+  gap: 3rem;
+  animation: marquee 20s linear infinite;
+  white-space: nowrap;
+}
+@keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.marquee-item {
+  font-family: var(--font-head);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-shrink: 0;
+}
+.marquee-item span { color: var(--cyan); }
+.marquee-dot { color: var(--pink); font-size: 0.5rem; }
+
+/* ====== SKILLS ====== */
+.skills-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3rem;
+  margin-bottom: 3rem;
+}
+.skill-item { margin-bottom: 1.5rem; }
+.skill-top {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 0.5rem;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+.skill-pct { color: var(--cyan); font-weight: 600; }
+.skill-bar-bg {
+  height: 6px;
+  background: var(--bg3);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.skill-bar {
+  height: 100%;
+  border-radius: 3px;
+  width: 0;
+  transition: width 1.2s cubic-bezier(0.4,0,0.2,1);
+  position: relative;
+  overflow: hidden;
+}
+.skill-bar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+  transform: translateX(-100%);
+  transition: transform 0.8s 1.3s;
+}
+.skill-bar.animated::after { transform: translateX(100%); }
+
+/* CHIP CLOUD */
+.chip-cloud { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.tech-chip {
+  padding: 0.5rem 1rem;
+  border-radius: 100px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  border: 1px solid var(--border);
+  background: var(--glass);
+  color: var(--muted);
+  transition: all 0.3s;
+  cursor: default;
+}
+.tech-chip:hover {
+  transform: translateY(-4px);
+  color: var(--text);
+  border-color: var(--cyan);
+  box-shadow: 0 4px 20px rgba(6,182,212,0.2);
+}
+
+/* ====== EXPERIENCE ====== */
+.timeline { position: relative; padding-left: 3rem; }
+.timeline::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 2px;
+  background: linear-gradient(to bottom, var(--indigo), var(--pink), var(--cyan), var(--amber));
+  border-radius: 2px;
+}
+.timeline-item {
+  position: relative;
+  margin-bottom: 2.5rem;
+  opacity: 0;
+  transform: translateX(-30px);
+  transition: all 0.6s ease;
+}
+.timeline-item.visible { opacity: 1; transform: translateX(0); }
+.timeline-dot {
+  position: absolute;
+  left: -3.4rem;
+  top: 1rem;
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  background: var(--bg);
+  border: 2px solid var(--indigo);
+  box-shadow: 0 0 12px var(--indigo);
+}
+.exp-card {
+  background: var(--glass);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 1.5rem 2rem;
+  transition: all 0.3s;
+}
+.exp-card:hover {
+  transform: translateX(8px);
+  border-color: rgba(79,70,229,0.3);
+  box-shadow: 0 4px 30px rgba(79,70,229,0.15);
+}
+.exp-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 0.5rem;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.exp-title { font-family: var(--font-head); font-weight: 700; font-size: 1.1rem; }
+.exp-date {
+  font-size: 0.75rem;
+  color: var(--muted);
+  background: var(--bg3);
+  padding: 0.3rem 0.75rem;
+  border-radius: 100px;
+  white-space: nowrap;
+}
+.exp-company { color: var(--cyan); font-weight: 600; font-size: 0.9rem; margin-bottom: 0.75rem; }
+.exp-desc { color: var(--muted); font-size: 0.875rem; line-height: 1.7; margin-bottom: 1rem; }
+.badge-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.badge {
+  padding: 0.25rem 0.7rem;
+  border-radius: 100px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.badge-indigo { background: rgba(79,70,229,0.15); color: var(--indigo); border: 1px solid rgba(79,70,229,0.3); }
+.badge-pink { background: rgba(236,72,153,0.15); color: var(--pink); border: 1px solid rgba(236,72,153,0.3); }
+.badge-cyan { background: rgba(6,182,212,0.15); color: var(--cyan); border: 1px solid rgba(6,182,212,0.3); }
+.badge-amber { background: rgba(245,158,11,0.15); color: var(--amber); border: 1px solid rgba(245,158,11,0.3); }
+
+/* ====== PROJECTS ====== */
+.projects-grid {
+  display: grid;
+  grid-template-columns: repeat(3,1fr);
+  gap: 1.5rem;
+}
+.project-card {
+  background: var(--glass);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 2rem;
+  position: relative;
+  overflow: hidden;
+  transition: all 0.3s;
+  opacity: 0;
+  transform: translateY(30px);
+}
+.project-card.visible { opacity: 1; transform: translateY(0); }
+.project-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: -100%; right: auto;
+  width: 100%; height: 2px;
+  background: linear-gradient(90deg, transparent, var(--cyan), var(--indigo), var(--pink), transparent);
+  transition: left 0.5s ease;
+}
+.project-card:hover { transform: translateY(-6px); box-shadow: 0 20px 40px rgba(0,0,0,0.4); border-color: rgba(6,182,212,0.2); }
+.project-card:hover::before { left: 0; }
+.project-emoji { font-size: 2.5rem; margin-bottom: 1rem; }
+.project-name { font-family: var(--font-head); font-weight: 700; font-size: 1.05rem; margin-bottom: 0.75rem; }
+.project-desc { font-size: 0.85rem; color: var(--muted); line-height: 1.7; margin-bottom: 1rem; }
+.project-date { font-size: 0.72rem; color: var(--amber); margin-bottom: 1rem; }
+.project-tags { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.project-tag {
+  font-size: 0.7rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 4px;
+  background: rgba(79,70,229,0.15);
+  color: var(--indigo);
+  font-weight: 500;
+}
+
+/* ====== EDUCATION ====== */
+.edu-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2rem;
+  margin-bottom: 3rem;
+}
+.edu-card {
+  background: var(--glass);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 2rem;
+  position: relative;
+  overflow: hidden;
+  transition: 0.3s;
+}
+.edu-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--indigo), var(--pink));
+}
+.edu-card:hover { border-color: rgba(79,70,229,0.3); transform: translateY(-4px); }
+.edu-degree { font-family: var(--font-head); font-weight: 700; font-size: 1rem; margin-bottom: 0.5rem; }
+.edu-school { color: var(--cyan); font-size: 0.9rem; margin-bottom: 0.5rem; }
+.edu-date { font-size: 0.75rem; color: var(--muted); margin-bottom: 1rem; }
+.edu-grades { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.grade-badge {
+  padding: 0.25rem 0.6rem;
+  border-radius: 100px;
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+.grade-excellent { background: rgba(6,182,212,0.15); color: var(--cyan); border: 1px solid rgba(6,182,212,0.3); }
+.grade-vg { background: rgba(245,158,11,0.15); color: var(--amber); border: 1px solid rgba(245,158,11,0.3); }
+
+/* ====== CONTACT ====== */
+.contact-grid {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4rem;
+  align-items: center;
+}
+.contact-cards { display: flex; flex-direction: column; gap: 1rem; }
+.contact-card {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  padding: 1.25rem 1.5rem;
+  background: var(--glass);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  transition: all 0.3s;
+  opacity: 0;
+  transform: translateX(-30px);
+}
+.contact-card.visible { opacity: 1; transform: translateX(0); }
+.contact-card:hover { transform: translateX(10px); border-color: rgba(79,70,229,0.3); background: rgba(79,70,229,0.05); }
+.contact-icon {
+  width: 44px; height: 44px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  flex-shrink: 0;
+}
+.contact-label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 2px; }
+.contact-value { font-weight: 600; font-size: 0.9rem; }
+.contact-value a { color: var(--text); text-decoration: none; }
+.contact-value a:hover { color: var(--cyan); }
+
+/* AVATAR RIPPLE */
+.avatar-wrap {
+  position: relative;
+  width: 160px; height: 160px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.ripple {
+  position: absolute;
+  border-radius: 50%;
+  border: 1px solid;
+  animation: ripple 3s ease-out infinite;
+  opacity: 0;
+}
+.ripple:nth-child(1) { width: 100%; height: 100%; border-color: rgba(79,70,229,0.4); animation-delay: 0s; }
+.ripple:nth-child(2) { width: 130%; height: 130%; border-color: rgba(236,72,153,0.3); animation-delay: 1s; }
+.ripple:nth-child(3) { width: 165%; height: 165%; border-color: rgba(6,182,212,0.2); animation-delay: 2s; }
+@keyframes ripple {
+  0% { transform: scale(0.8); opacity: 1; }
+  100% { transform: scale(1.2); opacity: 0; }
+}
+.contact-avatar {
+  width: 100px; height: 100px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--indigo), var(--pink));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-head);
+  font-size: 2rem;
+  font-weight: 800;
+  color: #fff;
+  z-index: 1;
+  box-shadow: 0 0 40px rgba(79,70,229,0.4);
+}
+
+/* FOOTER */
+footer {
+  position: relative;
+  z-index: 1;
+  text-align: center;
+  padding: 2rem;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+footer span { color: var(--pink); }
+
+/* REVEAL ANIMATIONS */
+.reveal { opacity: 0; transform: translateY(40px); transition: all 0.7s cubic-bezier(0.4,0,0.2,1); }
+.reveal-left { opacity: 0; transform: translateX(-40px); transition: all 0.7s cubic-bezier(0.4,0,0.2,1); }
+.reveal-right { opacity: 0; transform: translateX(40px); transition: all 0.7s cubic-bezier(0.4,0,0.2,1); }
+.reveal.visible, .reveal-left.visible, .reveal-right.visible { opacity: 1; transform: translate(0); }
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(30px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ====== RESPONSIVE ====== */
+@media (max-width: 900px) {
+  .hero-grid { grid-template-columns: 1fr; text-align: center; }
+  .hero-right { display: none; }
+  .hero-btns { justify-content: center; }
+  .availability-tag { margin: 0 auto 1.5rem; }
+  .skills-grid { grid-template-columns: 1fr; }
+  .projects-grid { grid-template-columns: 1fr 1fr; }
+  .edu-grid { grid-template-columns: 1fr; }
+  .contact-grid { grid-template-columns: 1fr; }
+  .avatar-wrap { display: none; }
+  .nav-links { display: none; flex-direction: column; background: var(--bg2); position: absolute; top: 100%; left: 0; right: 0; padding: 2rem; border-bottom: 1px solid var(--border); }
+  .nav-links.open { display: flex; }
+  .nav-hamburger { display: flex; }
+}
+@media (max-width: 600px) {
+  .projects-grid { grid-template-columns: 1fr; }
+  section { padding: 4rem 1.25rem; }
+}
+</style>
+</head>
+<body>
+
+<!-- CURSOR -->
+<div id="cursor-dot"></div>
+<div id="cursor-ring"></div>
+
+<!-- CANVAS -->
+<canvas id="particle-canvas"></canvas>
+
+<!-- LOADER -->
+<div id="loader">
+  <div class="loader-initials">YK</div>
+  <div class="loader-bar-wrap"><div class="loader-bar"></div></div>
+</div>
+
+<!-- NAV -->
+<nav id="navbar">
+  <div class="nav-logo">Yousef Kelany</div>
+  <ul class="nav-links" id="navLinks">
+    <li><a href="#hero">Home</a></li>
+    <li><a href="#skills">Skills</a></li>
+    <li><a href="#experience">Experience</a></li>
+    <li><a href="#projects">Projects</a></li>
+    <li><a href="#education">Education</a></li>
+    <li><a href="#contact">Contact</a></li>
+  </ul>
+  <div class="nav-hamburger" id="hamburger" onclick="document.getElementById('navLinks').classList.toggle('open')">
+    <span></span><span></span><span></span>
+  </div>
+</nav>
+
+<main>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-grid">
+    <div class="hero-left">
+      <div class="availability-tag">
+        <div class="availability-dot"></div>
+        Available for opportunities
+      </div>
+      <h1 class="hero-name">Yousef<br>Kelany</h1>
+      <p class="hero-title">PHP / <span>Laravel Developer</span> · Cairo, Egypt</p>
+      <div class="hero-btns">
+        <a href="#projects" class="btn btn-primary">View Projects</a>
+<a href="https://drive.google.com/file/d/1xwbeI-EiXQlcX8Uo8w1cT9q4iZRVzAbp/view" class="btn btn-outline" download>Download CV</a>      </div>
+    </div>
+    <div class="hero-right">
+      <div class="hero-card-wrap">
+        <div class="glow-orb"></div>
+        <div class="spin-ring"></div>
+        <div class="spin-ring-2"></div>
+        <div class="hero-card">
+          <div class="card-avatar">YK</div>
+          <div class="card-name">Yousef Abdelmonem Kelany</div>
+          <div class="card-role">PHP / Laravel Developer</div>
+          <div class="card-stats">
+            <div class="stat">
+              <div class="stat-num">1.5+</div>
+              <div class="stat-label">Years Exp</div>
+            </div>
+            <div class="stat">
+              <div class="stat-num">4</div>
+              <div class="stat-label">Projects</div>
+            </div>
+            <div class="stat">
+              <div class="stat-num">4</div>
+              <div class="stat-label">Companies</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<!-- MARQUEE -->
+<div class="marquee-section">
+  <div class="marquee-track" id="marqueeTrack">
+    <div class="marquee-item"><span>Bravo Company</span> <span class="marquee-dot">●</span></div>
+    <div class="marquee-item"><span>5dmaty</span> <span class="marquee-dot">●</span></div>
+    <div class="marquee-item"><span>ITI</span> <span class="marquee-dot">●</span></div>
+    <div class="marquee-item"><span>Hollat</span> <span class="marquee-dot">●</span></div>
+    <div class="marquee-item">Laravel <span class="marquee-dot">●</span></div>
+    <div class="marquee-item">PHP <span class="marquee-dot">●</span></div>
+    <div class="marquee-item">MySQL <span class="marquee-dot">●</span></div>
+    <div class="marquee-item">RESTful APIs <span class="marquee-dot">●</span></div>
+    <div class="marquee-item">React.js <span class="marquee-dot">●</span></div>
+    <div class="marquee-item">ECPC 2024 <span class="marquee-dot">●</span></div>
+    <!-- duplicate for seamless loop -->
+    <div class="marquee-item"><span>Bravo Company</span> <span class="marquee-dot">●</span></div>
+    <div class="marquee-item"><span>5dmaty</span> <span class="marquee-dot">●</span></div>
+    <div class="marquee-item"><span>ITI</span> <span class="marquee-dot">●</span></div>
+    <div class="marquee-item"><span>Hollat</span> <span class="marquee-dot">●</span></div>
+    <div class="marquee-item">Laravel <span class="marquee-dot">●</span></div>
+    <div class="marquee-item">PHP <span class="marquee-dot">●</span></div>
+    <div class="marquee-item">MySQL <span class="marquee-dot">●</span></div>
+    <div class="marquee-item">RESTful APIs <span class="marquee-dot">●</span></div>
+    <div class="marquee-item">React.js <span class="marquee-dot">●</span></div>
+    <div class="marquee-item">ECPC 2024 <span class="marquee-dot">●</span></div>
+  </div>
+</div>
+
+<main>
+
+<!-- SKILLS -->
+<section id="skills">
+  <div class="section-label reveal">Technical Skills</div>
+  <h2 class="section-title reveal">What I Work With</h2>
+
+  <div class="skills-grid">
+    <div class="reveal-left">
+      <div class="skill-item">
+        <div class="skill-top"><span>Laravel</span><span class="skill-pct">90%</span></div>
+        <div class="skill-bar-bg"><div class="skill-bar" style="background:linear-gradient(90deg,var(--indigo),var(--cyan))" data-pct="90"></div></div>
+      </div>
+      <div class="skill-item">
+        <div class="skill-top"><span>PHP</span><span class="skill-pct">88%</span></div>
+        <div class="skill-bar-bg"><div class="skill-bar" style="background:linear-gradient(90deg,var(--indigo),var(--pink))" data-pct="88"></div></div>
+      </div>
+      <div class="skill-item">
+        <div class="skill-top"><span>MySQL / SQLite</span><span class="skill-pct">82%</span></div>
+        <div class="skill-bar-bg"><div class="skill-bar" style="background:linear-gradient(90deg,var(--cyan),var(--indigo))" data-pct="82"></div></div>
+      </div>
+      <div class="skill-item">
+        <div class="skill-top"><span>RESTful APIs</span><span class="skill-pct">85%</span></div>
+        <div class="skill-bar-bg"><div class="skill-bar" style="background:linear-gradient(90deg,var(--pink),var(--amber))" data-pct="85"></div></div>
+      </div>
+      <div class="skill-item">
+        <div class="skill-top"><span>OOP / MVC</span><span class="skill-pct">83%</span></div>
+        <div class="skill-bar-bg"><div class="skill-bar" style="background:linear-gradient(90deg,var(--amber),var(--pink))" data-pct="83"></div></div>
+      </div>
+    </div>
+    <div class="reveal-right">
+      <div class="skill-item">
+        <div class="skill-top"><span>JavaScript / jQuery</span><span class="skill-pct">70%</span></div>
+        <div class="skill-bar-bg"><div class="skill-bar" style="background:linear-gradient(90deg,var(--amber),var(--cyan))" data-pct="70"></div></div>
+      </div>
+      <div class="skill-item">
+        <div class="skill-top"><span>HTML5 / CSS3 / Bootstrap</span><span class="skill-pct">78%</span></div>
+        <div class="skill-bar-bg"><div class="skill-bar" style="background:linear-gradient(90deg,var(--cyan),var(--pink))" data-pct="78"></div></div>
+      </div>
+      <div class="skill-item">
+        <div class="skill-top"><span>React.js</span><span class="skill-pct">60%</span></div>
+        <div class="skill-bar-bg"><div class="skill-bar" style="background:linear-gradient(90deg,var(--cyan),var(--indigo))" data-pct="60"></div></div>
+      </div>
+      <div class="skill-item">
+        <div class="skill-top"><span>C++ / Python / Java</span><span class="skill-pct">65%</span></div>
+        <div class="skill-bar-bg"><div class="skill-bar" style="background:linear-gradient(90deg,var(--indigo),var(--amber))" data-pct="65"></div></div>
+      </div>
+      <div class="skill-item">
+        <div class="skill-top"><span>Problem Solving</span><span class="skill-pct">80%</span></div>
+        <div class="skill-bar-bg"><div class="skill-bar" style="background:linear-gradient(90deg,var(--pink),var(--indigo))" data-pct="80"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="chip-cloud reveal">
+    <div class="tech-chip">PHP</div>
+    <div class="tech-chip">Laravel</div>
+    <div class="tech-chip">MySQL</div>
+    <div class="tech-chip">SQLite</div>
+    <div class="tech-chip">RESTful API</div>
+    <div class="tech-chip">AJAX</div>
+    <div class="tech-chip">MVC</div>
+    <div class="tech-chip">OOP</div>
+    <div class="tech-chip">HTML5</div>
+    <div class="tech-chip">CSS3</div>
+    <div class="tech-chip">JavaScript</div>
+    <div class="tech-chip">jQuery</div>
+    <div class="tech-chip">Bootstrap</div>
+    <div class="tech-chip">React.js</div>
+    <div class="tech-chip">C++</div>
+    <div class="tech-chip">Python</div>
+    <div class="tech-chip">Java</div>
+    <div class="tech-chip">VS Code</div>
+    <div class="tech-chip">Git</div>
+    <div class="tech-chip">SQL</div>
+  </div>
+</section>
+
+<!-- EXPERIENCE -->
+<section id="experience">
+  <div class="section-label reveal">Career</div>
+  <h2 class="section-title reveal">Work Experience</h2>
+  <div class="timeline">
+
+    <div class="timeline-item">
+      <div class="timeline-dot" style="border-color:var(--pink);box-shadow:0 0 12px var(--pink)"></div>
+      <div class="exp-card">
+        <div class="exp-header">
+          <div class="exp-title">Backend Developer — Trainee</div>
+          <div class="exp-date">Oct 2025 — Present</div>
+        </div>
+        <div class="exp-company">🏢 Hollat (Remote)</div>
+        <div class="exp-desc">Developing backend applications using Laravel and MySQL, building APIs, optimizing databases, and applying problem-solving skills while collaborating with the team in an agile environment.</div>
+        <div class="badge-row">
+          <span class="badge badge-indigo">Laravel</span>
+          <span class="badge badge-cyan">MySQL</span>
+          <span class="badge badge-pink">APIs</span>
+          <span class="badge badge-amber">Remote</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="timeline-item">
+      <div class="timeline-dot" style="border-color:var(--cyan);box-shadow:0 0 12px var(--cyan)"></div>
+      <div class="exp-card">
+        <div class="exp-header">
+          <div class="exp-title">Trainee — Full-Stack PHP</div>
+          <div class="exp-date">Jul 2025 — Sep 2025</div>
+        </div>
+        <div class="exp-company">🎓 Information Technology Institute (ITI)</div>
+        <div class="exp-desc">Completed intensive Full-Stack PHP Web Development training covering Laravel, MySQL, and modern frontend technologies. Gained hands-on experience building and integrating scalable web applications. Delivered an Online Library Management System as a graduation project.</div>
+        <div class="badge-row">
+          <span class="badge badge-indigo">Laravel</span>
+          <span class="badge badge-cyan">Full-Stack</span>
+          <span class="badge badge-pink">MySQL</span>
+          <span class="badge badge-amber">Certification</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="timeline-item">
+      <div class="timeline-dot" style="border-color:var(--amber);box-shadow:0 0 12px var(--amber)"></div>
+      <div class="exp-card">
+        <div class="exp-header">
+          <div class="exp-title">Full-Stack & Backend Developer</div>
+          <div class="exp-date">Jan 2025 — Jul 2025</div>
+        </div>
+        <div class="exp-company">💼 5dmaty (Remote)</div>
+        <div class="exp-desc">Built scalable web applications and RESTful APIs for mobile apps using PHP and Laravel. Collaborated with frontend teams to deliver integrated, production-ready features on schedule.</div>
+        <div class="badge-row">
+          <span class="badge badge-indigo">PHP</span>
+          <span class="badge badge-cyan">Laravel</span>
+          <span class="badge badge-pink">REST APIs</span>
+          <span class="badge badge-amber">Mobile Backend</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="timeline-item">
+      <div class="timeline-dot" style="border-color:var(--indigo);box-shadow:0 0 12px var(--indigo)"></div>
+      <div class="exp-card">
+        <div class="exp-header">
+          <div class="exp-title">Backend Developer</div>
+          <div class="exp-date">Sep 2023 — Oct 2024</div>
+        </div>
+        <div class="exp-company">🚀 Bravo Company</div>
+        <div class="exp-desc">Developed and maintained scalable web applications using PHP and Laravel. Specialized in API integration, database management, backend optimization, and systematic debugging of production systems.</div>
+        <div class="badge-row">
+          <span class="badge badge-indigo">PHP</span>
+          <span class="badge badge-cyan">Laravel</span>
+          <span class="badge badge-pink">API Integration</span>
+          <span class="badge badge-amber">Optimization</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- PROJECTS -->
+<section id="projects">
+  <div class="section-label reveal">Portfolio</div>
+  <h2 class="section-title reveal">Featured Projects</h2>
+  <div class="projects-grid">
+
+    <div class="project-card">
+      <div class="project-emoji">📚</div>
+      <div class="project-name">Online Library Management System</div>
+      <div class="project-date">Jul 2025 — Sep 2025</div>
+      <div class="project-desc">ITI graduation project — a fully featured library platform with book catalog, user authentication, borrowing system, and a comprehensive admin dashboard for complete library management.</div>
+      <div class="project-tags">
+        <span class="project-tag">Laravel</span>
+        <span class="project-tag">MySQL</span>
+        <span class="project-tag">PHP</span>
+        <span class="project-tag">Bootstrap</span>
+      </div>
+    </div>
+
+    <div class="project-card">
+      <div class="project-emoji">🎓</div>
+      <div class="project-name">Course-Online Platform</div>
+      <div class="project-date">Jan 2025 — Mar 2025</div>
+      <div class="project-desc">An online learning platform built with Laravel featuring course management, user authentication, enrollment system, progress tracking, and a full-featured admin dashboard.</div>
+      <div class="project-tags">
+        <span class="project-tag">Laravel</span>
+        <span class="project-tag">MySQL</span>
+        <span class="project-tag">PHP</span>
+        <span class="project-tag">JavaScript</span>
+      </div>
+    </div>
+
+    <div class="project-card">
+      <div class="project-emoji">🛒</div>
+      <div class="project-name">E-commerce Electronics (Laravel)</div>
+      <div class="project-date">Oct 2024 — Dec 2024</div>
+      <div class="project-desc">A complete electronics e-commerce platform using Laravel and MySQL with product catalog, shopping cart, user auth, order tracking, and a robust admin dashboard for full system control.</div>
+      <div class="project-tags">
+        <span class="project-tag">Laravel</span>
+        <span class="project-tag">MySQL</span>
+        <span class="project-tag">PHP</span>
+        <span class="project-tag">Admin Panel</span>
+      </div>
+    </div>
+
+    <div class="project-card">
+      <div class="project-emoji">⚡</div>
+      <div class="project-name">E-commerce Electronics (PHP)</div>
+      <div class="project-date">Aug 2024 — Sep 2024</div>
+      <div class="project-desc">A full-stack e-commerce web application for electronics using native PHP and MySQL. Includes product catalog, shopping cart, user authentication, order management, and admin dashboard.</div>
+      <div class="project-tags">
+        <span class="project-tag">PHP</span>
+        <span class="project-tag">MySQL</span>
+        <span class="project-tag">HTML5</span>
+        <span class="project-tag">CSS3</span>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- EDUCATION -->
+<section id="education">
+  <div class="section-label reveal">Academic</div>
+  <h2 class="section-title reveal">Education</h2>
+  <div class="edu-grid">
+    <div class="edu-card reveal-left">
+      <div class="edu-degree">B.Sc. Computer Science</div>
+      <div class="edu-school">Obour Institutes</div>
+      <div class="edu-date">Sep 2022 — Jul 2026 · Currently in 4th Year</div>
+      <div class="edu-grades">
+        <span class="grade-badge grade-vg">1st Year: Very Good</span>
+        <span class="grade-badge grade-vg">2nd Year: Very Good</span>
+        <span class="grade-badge grade-excellent">3rd Year: Excellent</span>
+        <span class="grade-badge" style="background:rgba(79,70,229,0.15);color:var(--indigo);border:1px solid rgba(79,70,229,0.3)">4th Year: In Progress</span>
+      </div>
+    </div>
+    <div class="edu-card reveal-right">
+      <div class="edu-degree">Full-Stack PHP Web Development</div>
+      <div class="edu-school">Information Technology Institute (ITI)</div>
+      <div class="edu-date">Jul 2025 — Sep 2025 · Certified Training</div>
+      <div class="edu-grades">
+        <span class="grade-badge grade-excellent">Laravel</span>
+        <span class="grade-badge grade-excellent">MySQL</span>
+        <span class="grade-badge grade-excellent">Frontend</span>
+        <span class="grade-badge grade-vg">Graduation Project ✓</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-label reveal" style="margin-top:2rem">Achievements</div>
+  <div class="chip-cloud reveal" style="margin-top:1rem">
+    <div class="tech-chip" style="border-color:rgba(245,158,11,0.3);color:var(--amber)">🏆 ECPC 2024 Participant</div>
+    <div class="tech-chip" style="border-color:rgba(6,182,212,0.3);color:var(--cyan)">🤝 Team Collaboration</div>
+    <div class="tech-chip" style="border-color:rgba(236,72,153,0.3);color:var(--pink)">🧩 Problem Solving</div>
+    <div class="tech-chip" style="border-color:rgba(79,70,229,0.3);color:var(--indigo)">🎓 ITI Certified</div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section id="contact">
+  <div class="section-label reveal">Let's Connect</div>
+  <h2 class="section-title reveal">Get In Touch</h2>
+  <div class="contact-grid">
+    <div class="contact-cards">
+      <div class="contact-card">
+        <div class="contact-icon" style="background:rgba(79,70,229,0.15)">📧</div>
+        <div>
+          <div class="contact-label">Email</div>
+          <div class="contact-value"><a href="mailto:iyousefkelany@gmail.com">iyousefkelany@gmail.com</a></div>
+        </div>
+      </div>
+      <div class="contact-card">
+        <div class="contact-icon" style="background:rgba(6,182,212,0.15)">📱</div>
+        <div>
+          <div class="contact-label">Phone</div>
+          <div class="contact-value"><a href="tel:+201271491240">+20 127 149 1240</a></div>
+        </div>
+      </div>
+      <div class="contact-card visible">
+    <div class="contact-icon" style="background:rgba(6,182,212,0.15)">🔗</div>
+    <div>
+      <div class="contact-label">LinkedIn</div>
+      <div class="contact-value"><a href="https://www.linkedin.com/in/yousef-kelany-b6aa28348/" target="_blank">linkedin.com/in/yousefkelany</a></div>
+    </div>
+  </div>
+
+  <div class="contact-card visible">
+    <div class="contact-icon" style="background:rgba(236,72,153,0.15)">💻</div>
+    <div>
+      <div class="contact-label">GitHub</div>
+      <div class="contact-value"><a href="https://github.com/yousefkelany2" target="_blank">github.com/iyousefkelany</a></div>
+    </div>
+  </div>
+      <div class="contact-card">
+        <div class="contact-icon" style="background:rgba(236,72,153,0.15)">📍</div>
+        <div>
+          <div class="contact-label">Location</div>
+          <div class="contact-value">Cairo, Egypt</div>
+        </div>
+      </div>
+      <div class="contact-card">
+        <div class="contact-icon" style="background:rgba(245,158,11,0.15)">✅</div>
+        <div>
+          <div class="contact-label">Status</div>
+          <div class="contact-value" style="color:var(--cyan)">Available for opportunities</div>
+        </div>
+      </div>
+    </div>
+    <div class="avatar-wrap">
+      <div class="ripple"></div>
+      <div class="ripple"></div>
+      <div class="ripple"></div>
+      <div class="contact-avatar">YK</div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+<p>Built with <span>♥</span> · Yousef Abdelmonem Kelany · PHP/Laravel Developer · <a href="mailto:iyousefkelany@gmail.com" style="color:inherit; text-decoration:none;">iyousefkelany@gmail.com</a></p>
+</footer>
+
+<script>
+/* ======== LOADER ======== */
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    document.getElementById('loader').classList.add('hidden');
+  }, 2200);
+});
+
+/* ======== CURSOR ======== */
+const dot = document.getElementById('cursor-dot');
+const ring = document.getElementById('cursor-ring');
+let mx = 0, my = 0, rx = 0, ry = 0;
+document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
+(function animCursor() {
+  dot.style.left = mx + 'px'; dot.style.top = my + 'px';
+  rx += (mx - rx) * 0.12; ry += (my - ry) * 0.12;
+  ring.style.left = rx + 'px'; ring.style.top = ry + 'px';
+  requestAnimationFrame(animCursor);
+})();
+
+/* ======== PARTICLE CANVAS ======== */
+const canvas = document.getElementById('particle-canvas');
+const ctx = canvas.getContext('2d');
+let W, H, particles = [];
+const COLORS = ['#4f46e5','#ec4899','#06b6d4','#f59e0b'];
+
+function resize() { W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; }
+resize();
+window.addEventListener('resize', resize);
+
+function Particle() {
+  this.x = Math.random() * W;
+  this.y = Math.random() * H;
+  this.vx = (Math.random() - 0.5) * 0.5;
+  this.vy = (Math.random() - 0.5) * 0.5;
+  this.r = Math.random() * 2 + 1;
+  this.color = COLORS[Math.floor(Math.random() * COLORS.length)];
+}
+Particle.prototype.update = function() {
+  this.x += this.vx; this.y += this.vy;
+  if (this.x < 0 || this.x > W) this.vx *= -1;
+  if (this.y < 0 || this.y > H) this.vy *= -1;
+};
+
+for (let i = 0; i < 70; i++) particles.push(new Particle());
+
+function drawParticles() {
+  ctx.clearRect(0, 0, W, H);
+  particles.forEach(p => {
+    p.update();
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fillStyle = p.color + '88';
+    ctx.fill();
+  });
+  for (let i = 0; i < particles.length; i++) {
+    for (let j = i + 1; j < particles.length; j++) {
+      const dx = particles[i].x - particles[j].x;
+      const dy = particles[i].y - particles[j].y;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      if (dist < 120) {
+        ctx.beginPath();
+        ctx.moveTo(particles[i].x, particles[i].y);
+        ctx.lineTo(particles[j].x, particles[j].y);
+        ctx.strokeStyle = particles[i].color + Math.floor((1 - dist / 120) * 50).toString(16).padStart(2,'0');
+        ctx.lineWidth = 0.5;
+        ctx.stroke();
+      }
+    }
+  }
+  requestAnimationFrame(drawParticles);
+}
+drawParticles();
+
+/* ======== INTERSECTION OBSERVER ======== */
+const revealEls = document.querySelectorAll('.reveal, .reveal-left, .reveal-right');
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+}, { threshold: 0.15 });
+revealEls.forEach(el => observer.observe(el));
+
+/* TIMELINE */
+const timelineItems = document.querySelectorAll('.timeline-item');
+const tlObs = new IntersectionObserver((entries) => {
+  entries.forEach((e, i) => {
+    if (e.isIntersecting) {
+      setTimeout(() => e.target.classList.add('visible'), i * 120);
+    }
+  });
+}, { threshold: 0.1 });
+timelineItems.forEach(el => tlObs.observe(el));
+
+/* PROJECT CARDS */
+const projCards = document.querySelectorAll('.project-card');
+const projObs = new IntersectionObserver((entries) => {
+  entries.forEach((e, i) => {
+    if (e.isIntersecting) {
+      setTimeout(() => e.target.classList.add('visible'), i * 100);
+    }
+  });
+}, { threshold: 0.1 });
+projCards.forEach(el => projObs.observe(el));
+
+/* CONTACT CARDS */
+const contactCards = document.querySelectorAll('.contact-card');
+const ccObs = new IntersectionObserver((entries) => {
+  entries.forEach((e, i) => {
+    if (e.isIntersecting) setTimeout(() => e.target.classList.add('visible'), i * 120);
+  });
+}, { threshold: 0.1 });
+contactCards.forEach(el => ccObs.observe(el));
+
+/* SKILL BARS */
+const skillBars = document.querySelectorAll('.skill-bar');
+const skillObs = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      const pct = e.target.dataset.pct;
+      e.target.style.width = pct + '%';
+      setTimeout(() => e.target.classList.add('animated'), 1300);
+      skillObs.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.3 });
+skillBars.forEach(el => skillObs.observe(el));
+</script>
+</body>
+</html>
